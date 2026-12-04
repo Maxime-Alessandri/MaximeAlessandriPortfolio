@@ -1,11 +1,15 @@
-# Build script for Qt 6 WebAssembly (Multi-Threaded)
+# Build script for Qt 6 WebAssembly (Single-Threaded for GitHub Pages compatibility; falls back to Multi-Threaded)
 $ErrorActionPreference = "Stop"
 
 $EmsdkDir = "C:\Users\Maxime\Documents\emsdk"
 
-# Auto-detect Qt 6 WASM (prefer 6.12.0, fallback to 6.11.1)
-if (Test-Path "C:\Qt\6.12.0\wasm_multithread\bin\qt-cmake.bat") {
+# Auto-detect Qt 6 WASM (prefer 6.12.0 singlethread so GitHub Pages works without COOP/COEP)
+if (Test-Path "C:\Qt\6.12.0\wasm_singlethread\bin\qt-cmake.bat") {
+    $QtWasmDir = "C:\Qt\6.12.0\wasm_singlethread"
+} elseif (Test-Path "C:\Qt\6.12.0\wasm_multithread\bin\qt-cmake.bat") {
     $QtWasmDir = "C:\Qt\6.12.0\wasm_multithread"
+} elseif (Test-Path "C:\Qt\6.11.1\wasm_singlethread\bin\qt-cmake.bat") {
+    $QtWasmDir = "C:\Qt\6.11.1\wasm_singlethread"
 } elseif (Test-Path "C:\Qt\6.11.1\wasm_multithread\bin\qt-cmake.bat") {
     $QtWasmDir = "C:\Qt\6.11.1\wasm_multithread"
 } else {
@@ -29,6 +33,9 @@ $PreloadArgs = @()
 
 if (Test-Path $TecanSrc) {
     Write-Host "=== Staging 17 Referenced 3D CAD (.glb) Assets for WASM Preload ===" -ForegroundColor Cyan
+    if (Test-Path $WasmAssetsDir) {
+        Remove-Item $WasmAssetsDir -Recurse -Force
+    }
     $ReferencedGlbs = @(
         "Invenesis_worktable_New.glb",
         "Robots\Myrius1080.glb",
@@ -73,17 +80,27 @@ Write-Host "=== Compiling WebAssembly with Ninja ===" -ForegroundColor Cyan
 & $NinjaExe -C "$BuildDir"
 if ($LASTEXITCODE -ne 0) { throw "Ninja WASM compilation failed with exit code $LASTEXITCODE" }
 
-# Copy web entrypoint, favicon, CV, and COOP/COEP .htaccess
+# Copy web entrypoint, favicon, optional CV, .nojekyll, and cache-control .htaccess
 Write-Host "=== Packaging Web Deployment Artifacts ===" -ForegroundColor Cyan
 Copy-Item "$PSScriptRoot\index.html" "$BuildDir\index.html" -Force
 Copy-Item "$PSScriptRoot\assets\images\sphere.png" "$BuildDir\sphere.png" -Force
-Copy-Item "$PSScriptRoot\Maxime_Alessandri_CV_Lab_Automation_V2.docx" "$BuildDir\Maxime_Alessandri_CV_Lab_Automation_V2.docx" -Force
+$cvSrc = Join-Path $PSScriptRoot "Maxime_Alessandri_CV_Lab_Automation_V2.docx"
+if (Test-Path $cvSrc) {
+    Copy-Item $cvSrc "$BuildDir\Maxime_Alessandri_CV_Lab_Automation_V2.docx" -Force
+}
+New-Item -ItemType File -Path "$BuildDir\.nojekyll" -Force | Out-Null
+
+$IsMultiThread = $QtWasmDir -like "*wasm_multithread*"
+$coopLines = if ($IsMultiThread) {
+@"
+Header set Cross-Origin-Embedder-Policy "require-corp"
+Header set Cross-Origin-Opener-Policy "same-origin"
+"@
+} else { "" }
 
 $htaccessContent = @"
 DirectoryIndex index.html MaximeAlessandriPortfolio.html
-
-Header set Cross-Origin-Embedder-Policy "require-corp"
-Header set Cross-Origin-Opener-Policy "same-origin"
+$coopLines
 
 <FilesMatch "\.(wasm|js|html|data)$">
     Header set Cache-Control "no-cache, no-store, must-revalidate"
@@ -95,4 +112,8 @@ Set-Content -Path "$BuildDir\.htaccess" -Value $htaccessContent -Encoding UTF8
 
 Write-Host "=== WebAssembly Build Completed! ===" -ForegroundColor Green
 Write-Host "Web output is at: $BuildDir\index.html" -ForegroundColor Yellow
-Write-Host "Note: Multi-threaded Qt WASM requires COOP/COEP headers when served." -ForegroundColor Cyan
+if ($IsMultiThread) {
+    Write-Host "Note: Multi-threaded Qt WASM requires COOP/COEP headers when served." -ForegroundColor Cyan
+} else {
+    Write-Host "Note: Single-threaded Qt WASM runs on any static host (including GitHub Pages) with zero special headers." -ForegroundColor Cyan
+}

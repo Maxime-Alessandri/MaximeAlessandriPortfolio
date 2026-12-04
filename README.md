@@ -1,5 +1,8 @@
 # Dr. Maxime Alessandri, PhD — Scientific Software & Lab Automation Portfolio
 
+> **Live Interactive Demo (No Install Required):** [Open Portfolio in Browser](https://maxime-alessandri.github.io/MaximeAlessandriPortfolio/)
+> Runs directly in any modern browser via WebAssembly — zero Qt installation or local setup needed.
+
 Interactive Qt 6 / QML / QtQuick3D / WebAssembly engineering portfolio showcasing production software systems for automated drug screening, LIMS microplate tracking, and liquid-handling robotics.
 
 - **GitHub:** https://github.com/Maxime-Alessandri
@@ -36,7 +39,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build_desktop.ps1
 ```
 
 ### WebAssembly Build
-Multi-threaded Qt WebAssembly requires HTTP `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` headers (included in the generated `.htaccess`):
+Single-threaded Qt 6 WebAssembly runs cleanly on any static web host (including GitHub Pages) with zero special HTTP headers (`build_wasm.ps1` prefers `wasm_singlethread` automatically and falls back to `wasm_multithread` if unavailable):
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build_wasm.ps1
 ```
