@@ -4,9 +4,8 @@
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no">
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
+    <link rel="preload" href="MaximeAlessandriPortfolio.wasm" as="fetch" crossorigin>
+    <link rel="preload" href="MaximeAlessandriPortfolio.data" as="fetch" crossorigin>
 
     <title>Dr. Maxime Alessandri, PhD — Scientist &amp; Scientific Software Architect</title>
     <meta name="description" content="Portfolio of Dr. Maxime Alessandri, PhD Neuroscientist &amp; Scientific Software Architect. Featuring custom LIMS (A1–P24 microplate tracking), Tecan Fluent 1080 3D digital twin, 96-to-384 hitpick &amp; dilution mapper, 4PL dose-response &amp; Z'-factor QC, and GWL / SiLA 2 / PostgreSQL pipelines in Qt 6 WebAssembly.">
@@ -163,9 +162,81 @@
         };
 
         try {
-          status.textContent = 'LOADING QT 6 WORKBENCH & 3D CAD ASSETS...';
+          const EXPECTED_WASM_BYTES = 36165054;
+          const setProgress = (pct, label) => {
+            if (progressFill) {
+              progressFill.style.animation = 'none';
+              progressFill.style.transition = 'width 0.15s ease-out';
+              progressFill.style.width = Math.max(2, Math.min(100, pct)).toFixed(1) + '%';
+            }
+            if (label) status.textContent = label;
+          };
+
+          const compileWasmWithProgress = async () => {
+            setProgress(2, 'DOWNLOADING RUNTIME... 0%');
+            const resp = await fetch('MaximeAlessandriPortfolio.wasm');
+            if (!resp.ok) {
+              throw new Error('Failed to fetch MaximeAlessandriPortfolio.wasm (HTTP ' + resp.status + ')');
+            }
+
+            const hasContentEncoding = Boolean(resp.headers.get('content-encoding'));
+            const headerLen = parseInt(resp.headers.get('content-length') || '0', 10);
+            const total = hasContentEncoding ? EXPECTED_WASM_BYTES : (headerLen || EXPECTED_WASM_BYTES);
+
+            if (!resp.body) {
+              const buf = await resp.arrayBuffer();
+              setProgress(100, 'COMPILING & STARTING INTERFACE...');
+              return WebAssembly.compile(buf);
+            }
+
+            let loaded = 0;
+            const reader = resp.body.getReader();
+            const stream = new ReadableStream({
+              async start(controller) {
+                try {
+                  while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) {
+                      setProgress(100, 'COMPILING & STARTING INTERFACE...');
+                      controller.close();
+                      break;
+                    }
+                    loaded += value.byteLength;
+                    const pct = Math.min(99, Math.round((loaded / total) * 100));
+                    setProgress(pct, 'DOWNLOADING RUNTIME... ' + pct + '%');
+                    controller.enqueue(value);
+                  }
+                } catch (streamErr) {
+                  controller.error(streamErr);
+                }
+              }
+            });
+
+            const progressResponse = new Response(stream, {
+              headers: { 'Content-Type': 'application/wasm' }
+            });
+
+            if (typeof WebAssembly.compileStreaming === 'function') {
+              try {
+                return await WebAssembly.compileStreaming(progressResponse);
+              } catch (streamingErr) {
+                console.warn('compileStreaming fallback:', streamingErr);
+                const fallbackResp = await fetch('MaximeAlessandriPortfolio.wasm');
+                const buf = await fallbackResp.arrayBuffer();
+                setProgress(100, 'COMPILING & STARTING INTERFACE...');
+                return WebAssembly.compile(buf);
+              }
+            }
+            const buf = await progressResponse.arrayBuffer();
+            setProgress(100, 'COMPILING & STARTING INTERFACE...');
+            return WebAssembly.compile(buf);
+          };
+
+          const wasmModulePromise = compileWasmWithProgress();
           await qtLoad({
             qt: {
+              module: wasmModulePromise,
+              localFonts: { familiesCollection: 'NoFontFamilies' },
               onLoaded: () => showScreen(),
               onExit: (exitData) => {
                 let msg = 'RUNTIME EXITED';
