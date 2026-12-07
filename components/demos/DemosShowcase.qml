@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls
 import InvenesisPortfolio
 import "../.."
 import "."
@@ -13,6 +12,18 @@ ColumnLayout {
 
     property int activeTab: 0
     property bool active: true
+    property bool tab1Loaded: false
+    property bool tab2Loaded: false
+    property bool tab3Loaded: false
+    property bool tab4Loaded: false
+    property var pendingGwlJob: null
+
+    onActiveTabChanged: {
+        if (activeTab === 1) tab1Loaded = true;
+        else if (activeTab === 2) tab2Loaded = true;
+        else if (activeTab === 3) tab3Loaded = true;
+        else if (activeTab === 4) tab4Loaded = true;
+    }
 
     // Section Title & Explanatory Header
     ColumnLayout {
@@ -178,35 +189,79 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
             onSimulateGwlOn3D: function(gwlJob) {
-                robotDemo.startGwlHitpickJob(gwlJob);
+                showcaseRoot.tab1Loaded = true;
                 showcaseRoot.activeTab = 1;
+                if (robotDemoLoader.item) {
+                    robotDemoLoader.item.startGwlHitpickJob(gwlJob);
+                } else {
+                    showcaseRoot.pendingGwlJob = gwlJob;
+                }
             }
         }
 
-        RoboticArmDemo {
-            id: robotDemo
+        Loader {
+            id: robotDemoLoader
             Layout.fillWidth: true
             Layout.fillHeight: true
+            active: showcaseRoot.tab1Loaded
+            sourceComponent: roboticArmComp
+            onLoaded: {
+                if (showcaseRoot.pendingGwlJob !== null && item) {
+                    var job = showcaseRoot.pendingGwlJob;
+                    showcaseRoot.pendingGwlJob = null;
+                    item.startGwlHitpickJob(job);
+                }
+            }
+        }
+
+        Loader {
+            id: plateDemoLoader
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            active: showcaseRoot.tab2Loaded
+            sourceComponent: plateVisualizerComp
+        }
+
+        Loader {
+            id: doseDemoLoader
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            active: showcaseRoot.tab3Loaded
+            sourceComponent: doseResponseComp
+        }
+
+        Loader {
+            id: gwlDemoLoader
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            active: showcaseRoot.tab4Loaded
+            sourceComponent: gwlGeneratorComp
+        }
+    }
+
+    Component {
+        id: roboticArmComp
+        RoboticArmDemo {
             active: showcaseRoot.active && showcaseRoot.activeTab === 1
             onContinueToPortalResults: {
                 portalDemo.complete3dHitpickAndAnalyze();
                 showcaseRoot.activeTab = 0;
             }
         }
+    }
 
-        PlateVisualizerDemo {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-        }
+    Component {
+        id: plateVisualizerComp
+        PlateVisualizerDemo {}
+    }
 
-        DoseResponseDemo {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-        }
+    Component {
+        id: doseResponseComp
+        DoseResponseDemo {}
+    }
 
-        GwlGeneratorDemo {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-        }
+    Component {
+        id: gwlGeneratorComp
+        GwlGeneratorDemo {}
     }
 }

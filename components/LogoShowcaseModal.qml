@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls
 import InvenesisPortfolio
 import ".."
 import "../controls"
@@ -155,14 +154,30 @@ Item {
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.divider }
 
             // Scrollable List of the 6 Logo Concepts
-            ScrollView {
+            Flickable {
+                id: logoListFlickable
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
-                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                contentWidth: width
+                contentHeight: logoListCol.implicitHeight
+                boundsBehavior: Flickable.StopAtBounds
+
+                WheelHandler {
+                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                    onWheel: function(event) {
+                        var dy = (event.pixelDelta && event.pixelDelta.y !== 0)
+                                 ? event.pixelDelta.y
+                                 : (event.angleDelta.y * 0.9);
+                        var maxY = Math.max(0, logoListFlickable.contentHeight - logoListFlickable.height);
+                        logoListFlickable.contentY = Math.max(0, Math.min(maxY, logoListFlickable.contentY - dy));
+                        event.accepted = true;
+                    }
+                }
 
                 ColumnLayout {
-                    width: parent.width
+                    id: logoListCol
+                    width: logoListFlickable.width
                     spacing: 12
 
                     Repeater {

@@ -1,12 +1,12 @@
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Window
 import QtQuick.Layouts
 import InvenesisPortfolio
 import "components"
 import "components/demos"
 import "views"
 
-ApplicationWindow {
+Window {
     id: appWindow
 
     width: 1440
@@ -77,11 +77,6 @@ ApplicationWindow {
         maximumFlickVelocity: 4000
         clip: true
         onMovementStarted: smoothScrollAnim.stop()
-
-        ScrollBar.vertical: ScrollBar {
-            policy: ScrollBar.AsNeeded
-            interactive: true
-        }
 
         NumberAnimation {
             id: smoothScrollAnim
@@ -273,6 +268,64 @@ ApplicationWindow {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    // Pure-QML Vertical Scrollbar (replaces QtQuick.Controls ScrollBar)
+    Item {
+        id: customScrollBar
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        anchors.topMargin: 4
+        anchors.bottomMargin: 4
+        anchors.rightMargin: 2
+        width: 10
+        z: 90
+        visible: flickable.contentHeight > flickable.height
+
+        readonly property real viewRatio: Math.min(1.0, flickable.height / Math.max(1.0, flickable.contentHeight))
+        readonly property real maxContentY: Math.max(1.0, flickable.contentHeight - flickable.height)
+        readonly property real thumbHeight: Math.max(36, height * viewRatio)
+        readonly property real maxThumbY: Math.max(1.0, height - thumbHeight)
+
+        Rectangle {
+            id: sbThumb
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 6
+            radius: 3
+            height: customScrollBar.thumbHeight
+            y: Math.max(0, Math.min(customScrollBar.maxThumbY, (flickable.contentY / customScrollBar.maxContentY) * customScrollBar.maxThumbY))
+            color: sbMouse.pressed ? Theme.paletteAccent : (sbMouse.containsMouse ? Theme.textMuted : Theme.alpha(Theme.textMuted, 0.45))
+        }
+
+        MouseArea {
+            id: sbMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            preventStealing: true
+            cursorShape: Qt.PointingHandCursor
+            property real dragStartMouseY: 0
+            property real dragStartContentY: 0
+
+            onPressed: function(mouse) {
+                smoothScrollAnim.stop();
+                if (mouse.y < sbThumb.y || mouse.y > sbThumb.y + sbThumb.height) {
+                    var targetRatio = Math.max(0.0, Math.min(1.0, (mouse.y - sbThumb.height * 0.5) / customScrollBar.maxThumbY));
+                    flickable.contentY = targetRatio * customScrollBar.maxContentY;
+                }
+                dragStartMouseY = mouse.y;
+                dragStartContentY = flickable.contentY;
+                mouse.accepted = true;
+            }
+
+            onPositionChanged: function(mouse) {
+                if (!pressed) return;
+                var dy = mouse.y - dragStartMouseY;
+                var deltaContent = (dy / customScrollBar.maxThumbY) * customScrollBar.maxContentY;
+                flickable.contentY = Math.max(0.0, Math.min(customScrollBar.maxContentY, dragStartContentY + deltaContent));
+                mouse.accepted = true;
             }
         }
     }

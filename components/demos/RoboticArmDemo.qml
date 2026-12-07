@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls
 import QtQuick3D
 import InvenesisPortfolio
 import "./fluent3d"
