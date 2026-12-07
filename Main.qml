@@ -38,21 +38,27 @@ ApplicationWindow {
                flickable.contentY < top + sectionDemos.height + 160;
     }
 
-    // Section Scroll Targets with Exact MapToItem Offset
+    // Direct Section Scroll Targets without per-frame mapToItem tree walks
     function targetY(item) {
         if (!item) return 0;
-        var pt = item.mapToItem(contentCol, 0, 0);
-        return Math.max(0, pt.y - 68);
+        return Math.max(0, editorialContainer.y + innerCol.anchors.topMargin + item.y - 68);
+    }
+
+    function animateScrollTo(y) {
+        var maxY = Math.max(0, flickable.contentHeight - flickable.height);
+        smoothScrollAnim.stop();
+        smoothScrollAnim.to = Math.max(0, Math.min(y, maxY));
+        smoothScrollAnim.restart();
     }
 
     function scrollToSection(sectionId) {
-        if (sectionId === "overview") flickable.contentY = targetY(sectionOverview);
-        else if (sectionId === "robotics") flickable.contentY = targetY(sectionCompetencies);
-        else if (sectionId === "lims") flickable.contentY = targetY(sectionArch);
-        else if (sectionId === "demos") flickable.contentY = targetY(sectionDemos);
-        else if (sectionId === "publications") flickable.contentY = targetY(sectionPublications);
-        else if (sectionId === "cv") flickable.contentY = targetY(sectionTimeline);
-        else flickable.contentY = 0;
+        if (sectionId === "overview") animateScrollTo(targetY(sectionOverview));
+        else if (sectionId === "robotics") animateScrollTo(targetY(sectionCompetencies));
+        else if (sectionId === "lims") animateScrollTo(targetY(sectionArch));
+        else if (sectionId === "demos") animateScrollTo(targetY(sectionDemos));
+        else if (sectionId === "publications") animateScrollTo(targetY(sectionPublications));
+        else if (sectionId === "cv") animateScrollTo(targetY(sectionTimeline));
+        else animateScrollTo(0);
     }
 
     function navigateToDemo(tabIndex) {
@@ -60,20 +66,42 @@ ApplicationWindow {
         scrollToSection("demos");
     }
 
-    // Scroll Viewport with Apple Fluid Rubber-Banding Physics
+    // Scroll Viewport (direct WheelHandler + explicit programmatic smooth scroll so WASM mouse-wheel never lags)
     Flickable {
         id: flickable
         anchors.fill: parent
         contentWidth: parent.width
         contentHeight: contentCol.implicitHeight
-        boundsBehavior: Flickable.DragAndOvershootBounds
-        flickDeceleration: 1500
+        boundsBehavior: Flickable.StopAtBounds
+        flickDeceleration: 2200
         maximumFlickVelocity: 4000
         clip: true
+        onMovementStarted: smoothScrollAnim.stop()
 
-        Behavior on contentY {
-            enabled: !flickable.moving && !flickable.dragging
-            NumberAnimation { duration: 450; easing.type: Easing.OutCubic }
+        ScrollBar.vertical: ScrollBar {
+            policy: ScrollBar.AsNeeded
+            interactive: true
+        }
+
+        NumberAnimation {
+            id: smoothScrollAnim
+            target: flickable
+            property: "contentY"
+            duration: 420
+            easing.type: Easing.OutCubic
+        }
+
+        WheelHandler {
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: function(event) {
+                smoothScrollAnim.stop();
+                var dy = (event.pixelDelta && event.pixelDelta.y !== 0)
+                         ? event.pixelDelta.y
+                         : (event.angleDelta.y * 0.9);
+                var maxY = Math.max(0, flickable.contentHeight - flickable.height);
+                flickable.contentY = Math.max(0, Math.min(maxY, flickable.contentY - dy));
+                event.accepted = true;
+            }
         }
 
         ColumnLayout {
@@ -96,6 +124,7 @@ ApplicationWindow {
 
             // MAIN EDITORIAL CONTENT CONTAINER (Max Width 1280px Centered)
             Item {
+                id: editorialContainer
                 Layout.fillWidth: true
                 Layout.preferredHeight: innerCol.implicitHeight + (Theme.space3Xl * 2) + 32
 
@@ -202,26 +231,6 @@ ApplicationWindow {
                                 Layout.alignment: Qt.AlignVCenter
 
                                 Rectangle {
-                                    width: 118; height: 34; radius: Theme.radiusPill
-                                    color: footerCvMouse.pressed ? Theme.bgSurfaceHover : Theme.bgSurface
-                                    border.color: footerCvMouse.containsMouse ? Theme.paletteAccent : Theme.borderCard; border.width: 1
-                                    scale: footerCvMouse.pressed ? 0.95 : (footerCvMouse.containsMouse ? 1.03 : 1.0)
-                                    Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutQuad } }
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        font.family: Theme.fontMono; font.pixelSize: 10; font.weight: Font.Bold
-                                        color: Theme.textPrimary
-                                        text: "Download CV"
-                                    }
-                                    MouseArea {
-                                        id: footerCvMouse
-                                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                        onClicked: Qt.openUrlExternally(AppConfig.cvUrl())
-                                    }
-                                }
-
-                                Rectangle {
                                     width: 140; height: 34; radius: Theme.radiusPill
                                     color: touchMouse.pressed ? Theme.cinnabarHover : Theme.cinnabar
                                     border.color: Theme.terracottaGlow; border.width: 1
@@ -257,7 +266,7 @@ ApplicationWindow {
                                     MouseArea {
                                         id: topMouse
                                         anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                        onClicked: flickable.contentY = 0
+                                        onClicked: appWindow.animateScrollTo(0)
                                     }
                                 }
                             }
@@ -286,9 +295,6 @@ ApplicationWindow {
         opacity: progress
         scale: 0.94 + (0.06 * progress)
         z: 100
-
-        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
         RowLayout {
             anchors.fill: parent

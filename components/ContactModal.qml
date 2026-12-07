@@ -268,24 +268,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: Theme.spaceMd
 
-                Rectangle {
-                    Layout.fillWidth: true; Layout.preferredHeight: 40; radius: Theme.radiusPill
-                    color: cvMouse.pressed ? Theme.cinnabarHover : Theme.cinnabar
-                    border.color: Theme.terracottaGlow; border.width: 1
-                    scale: cvMouse.pressed ? 0.97 : (cvMouse.containsMouse ? 1.02 : 1.0)
-                    Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutQuad } }
-
-                    Text {
-                        anchors.centerIn: parent
-                        font.family: Theme.fontMono; font.pixelSize: 11; font.weight: Font.Bold; font.capitalization: Font.AllUppercase
-                        color: Theme.textOnCinnabar; text: "Download Full CV (.docx) ↗"
-                    }
-                    MouseArea {
-                        id: cvMouse
-                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        onClicked: Qt.openUrlExternally(AppConfig.cvUrl())
-                    }
-                }
+                Item { Layout.fillWidth: true }
 
                 Rectangle {
                     Layout.preferredWidth: 100; Layout.preferredHeight: 40; radius: Theme.radiusPill

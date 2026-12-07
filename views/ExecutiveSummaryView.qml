@@ -268,13 +268,6 @@ ColumnLayout {
                     variant: "primary"
                     onClicked: summaryRoot.openContact()
                 }
-
-                CustomButton {
-                    text: "Download Full CV (.docx)"
-                    iconName: "download"
-                    variant: "secondary"
-                    onClicked: Qt.openUrlExternally(AppConfig.cvUrl())
-                }
             }
         }
     }

@@ -80,14 +80,12 @@ Write-Host "=== Compiling WebAssembly with Ninja ===" -ForegroundColor Cyan
 & $NinjaExe -C "$BuildDir"
 if ($LASTEXITCODE -ne 0) { throw "Ninja WASM compilation failed with exit code $LASTEXITCODE" }
 
-# Copy web entrypoint, favicon, optional CV, .nojekyll, and cache-control .htaccess
+# Copy web entrypoint, custom SVG favicon, .nojekyll, and cache-control .htaccess
 Write-Host "=== Packaging Web Deployment Artifacts ===" -ForegroundColor Cyan
 Copy-Item "$PSScriptRoot\index.html" "$BuildDir\index.html" -Force
-Copy-Item "$PSScriptRoot\assets\images\sphere.png" "$BuildDir\sphere.png" -Force
-$cvSrc = Join-Path $PSScriptRoot "Maxime_Alessandri_CV_Lab_Automation_V2.docx"
-if (Test-Path $cvSrc) {
-    Copy-Item $cvSrc "$BuildDir\Maxime_Alessandri_CV_Lab_Automation_V2.docx" -Force
-}
+Copy-Item "$PSScriptRoot\favicon.svg" "$BuildDir\favicon.svg" -Force
+Remove-Item "$BuildDir\sphere.png" -Force -ErrorAction SilentlyContinue
+Remove-Item "$BuildDir\*.docx" -Force -ErrorAction SilentlyContinue
 New-Item -ItemType File -Path "$BuildDir\.nojekyll" -Force | Out-Null
 
 $IsMultiThread = $QtWasmDir -like "*wasm_multithread*"

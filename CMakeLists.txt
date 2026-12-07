@@ -20,7 +20,6 @@ set(ASSET_RESOURCES
     assets/fonts/Inter-Italic-VariableFont.ttf
     assets/fonts/MaterialSymbolsOutlined.ttf
     assets/images/Maxime-Alessandri-BW.jpeg
-    assets/images/sphere.png
     assets/plasma.frag.qsb
 )
 

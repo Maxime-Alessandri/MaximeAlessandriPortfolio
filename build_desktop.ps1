@@ -41,11 +41,5 @@ if (Test-Path $tecanHeroSrc) {
     if ($LASTEXITCODE -ge 8) { throw "robocopy failed with exit code $LASTEXITCODE" }
 }
 
-# Copy CV document alongside Desktop executable
-$cvSrc = Join-Path $PSScriptRoot "Maxime_Alessandri_CV_Lab_Automation_V2.docx"
-if (Test-Path $cvSrc) {
-    Copy-Item $cvSrc "$BuildDir\" -Force
-}
-
 Write-Host "=== Build Completed Successfully! ===" -ForegroundColor Green
 Write-Host "Executable is at: $BuildDir\MaximeAlessandriPortfolio.exe" -ForegroundColor Yellow

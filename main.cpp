@@ -34,8 +34,8 @@ int main(int argc, char *argv[])
     qInstallMessageHandler(customLogOutput);
 
     QGuiApplication app(argc, argv);
-    app.setOrganizationName("Invenesis");
-    app.setOrganizationDomain("invenesis.com");
+    app.setOrganizationName("MaximeAlessandri");
+    app.setOrganizationDomain("maxime-alessandri.github.io");
     app.setApplicationName("MaximeAlessandriPortfolio");
 
     // Load and register custom embedded typography

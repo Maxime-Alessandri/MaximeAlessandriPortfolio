@@ -67,26 +67,6 @@ public:
         return QUrl(QStringLiteral("qrc:/InvenesisPortfolio/assets/") + targetRel);
     }
 
-    Q_INVOKABLE QUrl cvUrl() const
-    {
-#ifdef Q_OS_WASM
-        return QUrl(QStringLiteral("Maxime_Alessandri_CV_Lab_Automation_V2.docx"));
-#else
-        const QString appDir = QCoreApplication::applicationDirPath();
-        const QStringList candidates = {
-            appDir + QStringLiteral("/Maxime_Alessandri_CV_Lab_Automation_V2.docx"),
-            appDir + QStringLiteral("/../Maxime_Alessandri_CV_Lab_Automation_V2.docx")
-        };
-        for (const QString &candidate : candidates) {
-            const QString cleaned = QDir::cleanPath(candidate);
-            if (QFile::exists(cleaned)) {
-                return QUrl::fromLocalFile(cleaned);
-            }
-        }
-        return QUrl(QStringLiteral("Maxime_Alessandri_CV_Lab_Automation_V2.docx"));
-#endif
-    }
-
 private:
     QString m_localAssetsDir;
 };
